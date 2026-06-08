@@ -10,6 +10,7 @@ from app.db.models import AuditLog, User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+
 @router.get("/audit-logs/export")
 async def export_audit_logs(
     db: AsyncSession = Depends(get_db),
@@ -27,38 +28,48 @@ async def export_audit_logs(
         .where(AuditLog.tenant_id == current_user.tenant_id)
         .order_by(AuditLog.timestamp.desc())
     )
-    
+
     result = await db.execute(stmt)
     logs = result.scalars().all()
 
     # Create CSV in memory
     output = io.StringIO()
     writer = csv.writer(output)
-    
+
     # Header
-    writer.writerow([
-        "Timestamp", "Log ID", "User ID", "Action", 
-        "Query Text", "LLM Model", "Latency (ms)", 
-        "Tokens Used", "Cost (USD)"
-    ])
+    writer.writerow(
+        [
+            "Timestamp",
+            "Log ID",
+            "User ID",
+            "Action",
+            "Query Text",
+            "LLM Model",
+            "Latency (ms)",
+            "Tokens Used",
+            "Cost (USD)",
+        ]
+    )
 
     for log in logs:
-        writer.writerow([
-            log.timestamp.isoformat() if log.timestamp else "",
-            str(log.id),
-            str(log.user_id),
-            log.action,
-            log.query_text or "",
-            log.llm_model or "",
-            log.latency_ms or "",
-            log.tokens_used or "",
-            f"{log.cost_usd:.6f}" if log.cost_usd else ""
-        ])
+        writer.writerow(
+            [
+                log.timestamp.isoformat() if log.timestamp else "",
+                str(log.id),
+                str(log.user_id),
+                log.action,
+                log.query_text or "",
+                log.llm_model or "",
+                log.latency_ms or "",
+                log.tokens_used or "",
+                f"{log.cost_usd:.6f}" if log.cost_usd else "",
+            ]
+        )
 
     output.seek(0)
-    
+
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=audit_logs_export.csv"}
+        headers={"Content-Disposition": "attachment; filename=audit_logs_export.csv"},
     )

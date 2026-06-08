@@ -2,11 +2,17 @@
 Embedding generator using Gemini text-embedding-004 (primary) with OpenAI fallback.
 Supports batching, retry logic, and model version tracking.
 """
+
 import asyncio
 import time
 from typing import List, Optional
 
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -23,6 +29,7 @@ OPENAI_BATCH_SIZE = 100
 
 class EmbedderError(Exception):
     """Raised when embedding generation fails across all providers."""
+
     pass
 
 
@@ -35,6 +42,7 @@ class GeminiEmbedder:
     def _get_client(self):
         if self._client is None:
             import google.generativeai as genai
+
             genai.configure(api_key=settings.gemini_api_key)
             self._client = genai
         return self._client
@@ -59,7 +67,11 @@ class GeminiEmbedder:
                 content=texts,
                 task_type="RETRIEVAL_DOCUMENT",
             )
-            return result["embedding"] if len(texts) == 1 else [r for r in result["embedding"]]
+            return (
+                result["embedding"]
+                if len(texts) == 1
+                else [r for r in result["embedding"]]
+            )
 
         try:
             embeddings = await loop.run_in_executor(None, _sync_embed)
@@ -67,7 +79,9 @@ class GeminiEmbedder:
                 embeddings = [embeddings]  # single text case
             return embeddings
         except Exception as e:
-            logger.warning("Gemini embedding failed", error=str(e), batch_size=len(texts))
+            logger.warning(
+                "Gemini embedding failed", error=str(e), batch_size=len(texts)
+            )
             raise
 
 
@@ -80,6 +94,7 @@ class OpenAIEmbedder:
     def _get_client(self):
         if self._client is None:
             from openai import AsyncOpenAI
+
             self._client = AsyncOpenAI(api_key=settings.openai_api_key)
         return self._client
 
@@ -164,7 +179,10 @@ class HybridEmbedder:
 
         # Retry failed batches with fallback provider
         if failed_indices:
-            logger.info("Retrying failed chunks with fallback embedder", count=len(failed_indices))
+            logger.info(
+                "Retrying failed chunks with fallback embedder",
+                count=len(failed_indices),
+            )
             retry_texts = [texts[i] for i in failed_indices]
             try:
                 if self._fallback == "openai":
@@ -175,7 +193,11 @@ class HybridEmbedder:
                 for local_i, global_i in enumerate(failed_indices):
                     all_embeddings[global_i] = fallback_embeddings[local_i]
             except Exception as e:
-                logger.error("Fallback embedder also failed", error=str(e), indices=failed_indices)
+                logger.error(
+                    "Fallback embedder also failed",
+                    error=str(e),
+                    indices=failed_indices,
+                )
 
         # Assign embeddings back to chunks
         for i, chunk in enumerate(chunks):
@@ -202,6 +224,7 @@ class HybridEmbedder:
         try:
             if self._primary == "gemini":
                 import google.generativeai as genai
+
                 genai.configure(api_key=settings.gemini_api_key)
                 loop = asyncio.get_event_loop()
                 result = await loop.run_in_executor(
@@ -218,7 +241,9 @@ class HybridEmbedder:
                 results = await self._openai.embed_batch([query])
                 return results[0]
         except Exception as e:
-            logger.warning("Primary query embedding failed, using fallback", error=str(e))
+            logger.warning(
+                "Primary query embedding failed, using fallback", error=str(e)
+            )
             if self._fallback == "openai":
                 results = await self._openai.embed_batch([query])
                 return results[0]

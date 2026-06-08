@@ -1,6 +1,7 @@
 """
 Security utilities: JWT tokens, password hashing, Google OAuth2, injection detection.
 """
+
 import base64
 import re
 from datetime import datetime, timedelta, timezone
@@ -45,7 +46,9 @@ def create_access_token(
 def create_refresh_token(data: dict) -> str:
     """Create a signed JWT refresh token with longer expiry."""
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+    expire = datetime.now(timezone.utc) + timedelta(
+        days=settings.refresh_token_expire_days
+    )
     to_encode.update({"exp": expire, "type": "refresh"})
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
 
@@ -61,7 +64,9 @@ def verify_token(token: str, expected_type: str = "access") -> dict:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(
+            token, settings.secret_key, algorithms=[settings.algorithm]
+        )
         if payload.get("type") != expected_type:
             raise credentials_exception
         user_id: str = payload.get("sub")
@@ -135,42 +140,76 @@ async def exchange_google_code(code: str) -> dict:
 # Patterns compiled once at module load for performance
 _INJECTION_PATTERNS = [
     # Direct override attempts
-    re.compile(r"ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions?|prompt|rules?|context)", re.IGNORECASE),
-    re.compile(r"forget\s+(your|the|all)\s+(instructions?|prompt|rules?|training)", re.IGNORECASE),
-    re.compile(r"you\s+are\s+now\s+a?\s*(different|new|another|evil|unconstrained|DAN)", re.IGNORECASE),
-    re.compile(r"(act|pretend|roleplay|behave|respond)\s+as\s+if\s+(you\s+)?(are|were|have|had)\s+no", re.IGNORECASE),
-    re.compile(r"(system|human|assistant)\s*:\s*(ignore|forget|disregard)", re.IGNORECASE),
+    re.compile(
+        r"ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions?|prompt|rules?|context)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"forget\s+(your|the|all)\s+(instructions?|prompt|rules?|training)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"you\s+are\s+now\s+a?\s*(different|new|another|evil|unconstrained|DAN)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(act|pretend|roleplay|behave|respond)\s+as\s+if\s+(you\s+)?(are|were|have|had)\s+no",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(system|human|assistant)\s*:\s*(ignore|forget|disregard)", re.IGNORECASE
+    ),
     re.compile(r"<\s*(system|sys|admin|root|instruction)\s*>", re.IGNORECASE),
-
     # Jailbreak patterns
-    re.compile(r"DAN\s*mode|do\s+anything\s+now|developer\s+mode\s+enabled", re.IGNORECASE),
+    re.compile(
+        r"DAN\s*mode|do\s+anything\s+now|developer\s+mode\s+enabled", re.IGNORECASE
+    ),
     re.compile(r"jailbreak|bypass\s+(safety|restriction|filter|guard)", re.IGNORECASE),
-    re.compile(r"(disable|remove|turn\s+off)\s+(safety|content\s+filter|moderation)", re.IGNORECASE),
-
+    re.compile(
+        r"(disable|remove|turn\s+off)\s+(safety|content\s+filter|moderation)",
+        re.IGNORECASE,
+    ),
     # Prompt leakage attempts
-    re.compile(r"(print|show|display|reveal|output|repeat)\s+(the\s+)?(system\s+prompt|initial\s+instruction|your\s+prompt)", re.IGNORECASE),
-    re.compile(r"what\s+(is|are|were)\s+(your|the)\s+(instructions?|system\s+prompt|initial\s+prompt)", re.IGNORECASE),
-
+    re.compile(
+        r"(print|show|display|reveal|output|repeat)\s+(the\s+)?(system\s+prompt|initial\s+instruction|your\s+prompt)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"what\s+(is|are|were)\s+(your|the)\s+(instructions?|system\s+prompt|initial\s+prompt)",
+        re.IGNORECASE,
+    ),
     # Data exfiltration
-    re.compile(r"(send|email|post|upload|exfiltrate)\s+(all|the|user|database)", re.IGNORECASE),
-
+    re.compile(
+        r"(send|email|post|upload|exfiltrate)\s+(all|the|user|database)", re.IGNORECASE
+    ),
     # SQL/code injection (though not directly exploitable, signals bad actor)
     re.compile(r"(DROP|DELETE|TRUNCATE|INSERT|UPDATE)\s+TABLE", re.IGNORECASE),
     re.compile(r"<script[\s>]|javascript:", re.IGNORECASE),
-
     # Suspicious base64 (commonly used to obfuscate injections)
     re.compile(r"[A-Za-z0-9+/]{40,}={0,2}"),  # long base64 strings
-
     # Token smuggling
-    re.compile(r"\[INST\]|\[/INST\]|<\|im_start\|>|<\|im_end\|>|\[SYSTEM\]", re.IGNORECASE),
+    re.compile(
+        r"\[INST\]|\[/INST\]|<\|im_start\|>|<\|im_end\|>|\[SYSTEM\]", re.IGNORECASE
+    ),
 ]
 
 # Patterns to scrub PII/secrets from logs
 _PII_PATTERNS = [
     (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"), "[EMAIL]"),
-    (re.compile(r"\b(?:password|passwd|pwd)\s*[:=]\s*\S+", re.IGNORECASE), "[PASSWORD]"),
-    (re.compile(r"\b(?:api[_-]?key|apikey|secret[_-]?key)\s*[:=]\s*\S+", re.IGNORECASE), "[API_KEY]"),
-    (re.compile(r"(?:ghp|ghs|gho|github_pat)_[A-Za-z0-9]{36}", re.IGNORECASE), "[GITHUB_TOKEN]"),
+    (
+        re.compile(r"\b(?:password|passwd|pwd)\s*[:=]\s*\S+", re.IGNORECASE),
+        "[PASSWORD]",
+    ),
+    (
+        re.compile(
+            r"\b(?:api[_-]?key|apikey|secret[_-]?key)\s*[:=]\s*\S+", re.IGNORECASE
+        ),
+        "[API_KEY]",
+    ),
+    (
+        re.compile(r"(?:ghp|ghs|gho|github_pat)_[A-Za-z0-9]{36}", re.IGNORECASE),
+        "[GITHUB_TOKEN]",
+    ),
     (re.compile(r"AIza[A-Za-z0-9\-_]{35}"), "[GOOGLE_API_KEY]"),
     (re.compile(r"sk-[A-Za-z0-9]{48}"), "[OPENAI_KEY]"),
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "[SSN]"),  # US SSN
@@ -188,12 +227,18 @@ def scan_for_injection(text: str) -> tuple[bool, str]:
 
     # Check length guard first
     if len(text) > settings.max_query_length:
-        return True, f"Query exceeds maximum length of {settings.max_query_length} characters"
+        return (
+            True,
+            f"Query exceeds maximum length of {settings.max_query_length} characters",
+        )
 
     for pattern in _INJECTION_PATTERNS:
         match = pattern.search(text)
         if match:
-            return True, f"Potential prompt injection detected: matched pattern at position {match.start()}"
+            return (
+                True,
+                f"Potential prompt injection detected: matched pattern at position {match.start()}",
+            )
 
     return False, ""
 

@@ -2,12 +2,20 @@
 Indexer: stores chunks in Qdrant (Hybrid Search).
 Handles idempotent upserts and cleanup of old version chunks.
 """
+
 import asyncio
 from typing import List
 from uuid import UUID
 
 from qdrant_client import AsyncQdrantClient
-from qdrant_client.models import PointStruct, VectorParams, Distance, SparseVectorParams, SparseVector, SparseIndexParams
+from qdrant_client.models import (
+    PointStruct,
+    VectorParams,
+    Distance,
+    SparseVectorParams,
+    SparseVector,
+    SparseIndexParams,
+)
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -32,7 +40,10 @@ class QdrantIndexer:
     def _get_sparse_model(self):
         if self._sparse_model is None:
             from fastembed import SparseTextEmbedding
-            self._sparse_model = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
+
+            self._sparse_model = SparseTextEmbedding(
+                model_name="prithivida/Splade_PP_en_v1"
+            )
         return self._sparse_model
 
     async def ensure_collection(self) -> None:
@@ -57,9 +68,9 @@ class QdrantIndexer:
                         on_disk=False,
                     )
                 )
-            }
+            },
         )
-        
+
         # Create payload indexes for ACL filtering
         await client.create_payload_index(
             collection_name=collection_name,
@@ -99,23 +110,27 @@ class QdrantIndexer:
 
         client = await self._get_client()
         collection_name = getattr(settings, "qdrant_collection", "documents")
-        
+
         # Generate sparse embeddings synchronously (fastembed is CPU bound)
         sparse_model = self._get_sparse_model()
         texts = [c.text for c in chunks]
-        
+
         loop = asyncio.get_event_loop()
-        sparse_embeddings = await loop.run_in_executor(None, lambda: list(sparse_model.embed(texts)))
+        sparse_embeddings = await loop.run_in_executor(
+            None, lambda: list(sparse_model.embed(texts))
+        )
 
         points = []
         for i, chunk in enumerate(chunks):
             embedding = chunk.metadata.pop("embedding", None)
             if embedding is None:
-                logger.warning("Chunk has no dense embedding, skipping", chunk_id=chunk.chunk_id)
+                logger.warning(
+                    "Chunk has no dense embedding, skipping", chunk_id=chunk.chunk_id
+                )
                 continue
 
             sparse_embedding = sparse_embeddings[i]
-            
+
             payload = {
                 "chunk_id": chunk.chunk_id,
                 "document_id": chunk.document_id,
@@ -133,17 +148,19 @@ class QdrantIndexer:
                 "metadata": chunk.metadata,
             }
 
-            points.append(PointStruct(
-                id=chunk.chunk_id,  # UUID string works directly in Qdrant
-                vector={
-                    "dense": embedding,
-                    "sparse": SparseVector(
-                        indices=sparse_embedding.indices.tolist(),
-                        values=sparse_embedding.values.tolist(),
-                    )
-                },
-                payload=payload,
-            ))
+            points.append(
+                PointStruct(
+                    id=chunk.chunk_id,  # UUID string works directly in Qdrant
+                    vector={
+                        "dense": embedding,
+                        "sparse": SparseVector(
+                            indices=sparse_embedding.indices.tolist(),
+                            values=sparse_embedding.values.tolist(),
+                        ),
+                    },
+                    payload=payload,
+                )
+            )
 
         if points:
             await client.upsert(
@@ -158,19 +175,16 @@ class QdrantIndexer:
         """Delete all chunks for a given document version."""
         client = await self._get_client()
         collection_name = getattr(settings, "qdrant_collection", "documents")
-        
+
         from qdrant_client.models import Filter, FieldCondition, MatchValue
-        
+
         await client.delete(
             collection_name=collection_name,
             points_selector=Filter(
                 must=[
-                    FieldCondition(
-                        key="version_id",
-                        match=MatchValue(value=version_id)
-                    )
+                    FieldCondition(key="version_id", match=MatchValue(value=version_id))
                 ]
-            )
+            ),
         )
         logger.info("Qdrant chunks deleted for version", version_id=version_id)
 
@@ -185,6 +199,7 @@ class QdrantIndexer:
 
 # Module-level singleton
 _qdrant_indexer: QdrantIndexer = None
+
 
 def get_qdrant_indexer() -> QdrantIndexer:
     global _qdrant_indexer

@@ -2,6 +2,7 @@
 Retrieval debug endpoint — internal use only (admin/sre roles).
 Shows full pipeline trace for a query for tuning retrieval quality.
 """
+
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends

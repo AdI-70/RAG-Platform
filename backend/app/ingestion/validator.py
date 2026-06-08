@@ -2,6 +2,7 @@
 Ingestion quality validator.
 Checks extracted documents and chunks for common failure modes before indexing.
 """
+
 import hashlib
 import re
 from dataclasses import dataclass, field
@@ -13,9 +14,9 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 # Thresholds
-MIN_TEXT_LENGTH = 50           # bytes — skip truly empty docs
-MAX_GARBLED_RATIO = 0.3        # max ratio of non-ASCII chars that signals bad OCR
-MIN_WORD_COUNT = 10            # minimum words in full text
+MIN_TEXT_LENGTH = 50  # bytes — skip truly empty docs
+MAX_GARBLED_RATIO = 0.3  # max ratio of non-ASCII chars that signals bad OCR
+MIN_WORD_COUNT = 10  # minimum words in full text
 MAX_CHUNK_TOKEN_EXPLOSION = 5  # if average chunk tokens > 5x target, warn
 
 
@@ -40,13 +41,17 @@ def validate_ingestion(
 
     # ── 1. Empty extraction check ─────────────────────────────────────────────
     if not parsed.full_text or len(parsed.full_text.strip()) < MIN_TEXT_LENGTH:
-        errors.append(f"Extracted text is too short ({len(parsed.full_text)} chars). "
-                      "Possible empty or image-only document.")
+        errors.append(
+            f"Extracted text is too short ({len(parsed.full_text)} chars). "
+            "Possible empty or image-only document."
+        )
 
     # ── 2. Word count check ───────────────────────────────────────────────────
     word_count = len(parsed.full_text.split())
     if word_count < MIN_WORD_COUNT:
-        errors.append(f"Document has only {word_count} words. Likely a parsing failure.")
+        errors.append(
+            f"Document has only {word_count} words. Likely a parsing failure."
+        )
 
     # ── 3. Garbled OCR / encoding check ──────────────────────────────────────
     sample = parsed.full_text[:2000]
@@ -68,8 +73,10 @@ def validate_ingestion(
     # ── 5. Parse error check ──────────────────────────────────────────────────
     if parsed.parse_errors:
         if len(parsed.parse_errors) > 3:
-            errors.append(f"Too many parse errors ({len(parsed.parse_errors)}): "
-                          + "; ".join(parsed.parse_errors[:3]))
+            errors.append(
+                f"Too many parse errors ({len(parsed.parse_errors)}): "
+                + "; ".join(parsed.parse_errors[:3])
+            )
         else:
             for err in parsed.parse_errors:
                 warnings.append(f"Parse error: {err}")
@@ -105,8 +112,12 @@ def validate_ingestion(
 
     is_valid = len(errors) == 0
     if not is_valid:
-        logger.error("Document validation failed", document_id=document_id, errors=errors)
+        logger.error(
+            "Document validation failed", document_id=document_id, errors=errors
+        )
     elif warnings:
-        logger.warning("Document validation warnings", document_id=document_id, warnings=warnings)
+        logger.warning(
+            "Document validation warnings", document_id=document_id, warnings=warnings
+        )
 
     return ValidationResult(is_valid=is_valid, errors=errors, warnings=warnings)

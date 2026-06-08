@@ -2,6 +2,7 @@
 Celery background jobs for async document ingestion.
 Orchestrates: parse → chunk → embed → index → validate → finalize
 """
+
 import asyncio
 import hashlib
 import os
@@ -24,6 +25,7 @@ def _get_sync_db():
     """Get a synchronous SQLAlchemy session for use inside Celery tasks."""
     from sqlalchemy.orm import Session
     from app.db.database import sync_engine
+
     return Session(sync_engine)
 
 
@@ -38,6 +40,7 @@ def _run_async(coro):
 
 class IngestionTask(Task):
     """Base Celery task with DB session management."""
+
     abstract = True
     _db = None
 
@@ -93,7 +96,9 @@ def ingest_document(
 
     db = self.get_db()
 
-    def update_job_status(status: str, error: Optional[str] = None, chunks_done: int = 0):
+    def update_job_status(
+        status: str, error: Optional[str] = None, chunks_done: int = 0
+    ):
         db.execute(
             update(IngestionJob)
             .where(IngestionJob.id == UUID(job_id))
@@ -102,7 +107,9 @@ def ingest_document(
                 error_message=error,
                 chunks_processed=chunks_done,
                 started_at=datetime.now(timezone.utc) if status == "parsing" else None,
-                finished_at=datetime.now(timezone.utc) if status in ("done", "failed") else None,
+                finished_at=datetime.now(timezone.utc)
+                if status in ("done", "failed")
+                else None,
             )
         )
         db.commit()
@@ -132,7 +139,9 @@ def ingest_document(
         # ── Step 3: Validate extraction ───────────────────────────────────────
         validation = validate_ingestion(parsed, document_id=document_id)
         if not validation.is_valid:
-            raise ValueError(f"Ingestion validation failed: {'; '.join(validation.errors)}")
+            raise ValueError(
+                f"Ingestion validation failed: {'; '.join(validation.errors)}"
+            )
 
         if validation.warnings:
             logger.warning("Ingestion warnings", warnings=validation.warnings)
@@ -164,12 +173,14 @@ def ingest_document(
         _run_async(qdrant_indexer.delete_version(version_id))
 
         # ── Step 7: Index into Qdrant ─────────────────────────────────────────
-        stored_count = _run_async(qdrant_indexer.upsert_chunks(
-            chunks=chunks,
-            sensitivity_label=sensitivity_label,
-            role_tags=role_tags or ["viewer"],
-            tags=tags or [],
-        ))
+        stored_count = _run_async(
+            qdrant_indexer.upsert_chunks(
+                chunks=chunks,
+                sensitivity_label=sensitivity_label,
+                role_tags=role_tags or ["viewer"],
+                tags=tags or [],
+            )
+        )
 
         # ── Step 8: Finalize ──────────────────────────────────────────────────
         db.execute(
@@ -199,12 +210,14 @@ def ingest_document(
 
     except Exception as exc:
         error_msg = str(exc)
-        logger.error("Ingestion job failed", job_id=job_id, error=error_msg, exc_info=True)
+        logger.error(
+            "Ingestion job failed", job_id=job_id, error=error_msg, exc_info=True
+        )
         update_job_status("failed", error=error_msg)
 
         # Retry transient failures
         if self.request.retries < self.max_retries:
-            raise self.retry(exc=exc, countdown=60 * (2 ** self.request.retries))
+            raise self.retry(exc=exc, countdown=60 * (2**self.request.retries))
 
         return {"status": "failed", "error": error_msg, "job_id": job_id}
 
@@ -216,6 +229,9 @@ def ingest_document(
 def delete_document_index(document_id: str, version_id: str) -> dict:
     """Remove all index entries for a document (called on document deletion)."""
     from app.ingestion.indexer import get_qdrant_indexer
+
     _run_async(get_qdrant_indexer().delete_version(version_id))
-    logger.info("Document index deleted", document_id=document_id, version_id=version_id)
+    logger.info(
+        "Document index deleted", document_id=document_id, version_id=version_id
+    )
     return {"status": "deleted"}

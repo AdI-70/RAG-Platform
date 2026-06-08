@@ -8,6 +8,7 @@ Strategy:
 - Stable chunk IDs based on content hash (for idempotent re-ingestion)
 - Minimum chunk size guard (skip near-empty chunks)
 """
+
 import hashlib
 import re
 from dataclasses import dataclass, field
@@ -32,7 +33,8 @@ DEFAULT_MIN_TOKENS = 20
 @dataclass
 class Chunk:
     """A single chunk ready for embedding and storage."""
-    chunk_id: str            # stable ID = sha256(doc_id + chunk_index + text[:64])
+
+    chunk_id: str  # stable ID = sha256(doc_id + chunk_index + text[:64])
     document_id: str
     version_id: str
     tenant_id: str
@@ -43,7 +45,7 @@ class Chunk:
     char_start: int
     char_end: int
     token_count: int
-    content_hash: str        # sha256 of full text
+    content_hash: str  # sha256 of full text
     metadata: dict = field(default_factory=dict)
 
     @classmethod
@@ -66,7 +68,7 @@ def split_into_chunks(
     Split text into overlapping token-limited chunks.
     Uses paragraph boundaries first, then falls back to token-based splitting.
     """
-    paragraphs = [p.strip() for p in re.split(r'\n\n+', text) if p.strip()]
+    paragraphs = [p.strip() for p in re.split(r"\n\n+", text) if p.strip()]
 
     chunks: List[str] = []
     current_parts: List[str] = []
@@ -77,7 +79,7 @@ def split_into_chunks(
 
         if para_tokens > max_tokens:
             # Paragraph itself is too long — split on sentences
-            sentences = re.split(r'(?<=[.!?])\s+', para)
+            sentences = re.split(r"(?<=[.!?])\s+", para)
             for sent in sentences:
                 sent_tokens = count_tokens(sent)
                 if current_tokens + sent_tokens > max_tokens and current_parts:
@@ -151,7 +153,9 @@ class DocumentChunker:
 
         if not parsed_doc.sections:
             # Fallback: chunk full text
-            sub_chunks = split_into_chunks(parsed_doc.full_text, self.max_tokens, self.overlap_tokens)
+            sub_chunks = split_into_chunks(
+                parsed_doc.full_text, self.max_tokens, self.overlap_tokens
+            )
             for text in sub_chunks:
                 c = self._make_chunk(
                     text=text,
@@ -172,7 +176,11 @@ class DocumentChunker:
             token_count = count_tokens(section.text)
 
             if token_count < self.min_tokens:
-                logger.debug("Skipping near-empty section", tokens=token_count, heading=section.heading)
+                logger.debug(
+                    "Skipping near-empty section",
+                    tokens=token_count,
+                    heading=section.heading,
+                )
                 continue
 
             if token_count <= self.max_tokens:
@@ -192,12 +200,20 @@ class DocumentChunker:
                 chunk_index += 1
             else:
                 # Section too large — split into sub-chunks, each tagged with heading
-                sub_chunks = split_into_chunks(section.text, self.max_tokens, self.overlap_tokens)
-                heading_prefix = f"**Section: {section.heading}**\n\n" if section.heading else ""
+                sub_chunks = split_into_chunks(
+                    section.text, self.max_tokens, self.overlap_tokens
+                )
+                heading_prefix = (
+                    f"**Section: {section.heading}**\n\n" if section.heading else ""
+                )
 
                 for i, sub_text in enumerate(sub_chunks):
                     # Prepend section heading to each sub-chunk for retrieval context
-                    full_text = heading_prefix + sub_text if i > 0 and heading_prefix else sub_text
+                    full_text = (
+                        heading_prefix + sub_text
+                        if i > 0 and heading_prefix
+                        else sub_text
+                    )
                     c = self._make_chunk(
                         text=full_text,
                         document_id=document_id,
@@ -208,7 +224,10 @@ class DocumentChunker:
                         page_number=section.page_number,
                         char_start=section.char_start,
                         char_end=section.char_end,
-                        metadata={"sub_chunk_index": i, "total_sub_chunks": len(sub_chunks)},
+                        metadata={
+                            "sub_chunk_index": i,
+                            "total_sub_chunks": len(sub_chunks),
+                        },
                     )
                     chunks.append(c)
                     chunk_index += 1

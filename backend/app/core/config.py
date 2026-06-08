@@ -2,6 +2,7 @@
 Core configuration management using Pydantic Settings.
 All settings are loaded from environment variables (with .env file support).
 """
+
 from functools import lru_cache
 from typing import List, Optional
 from pydantic import field_validator, model_validator
@@ -31,8 +32,12 @@ class Settings(BaseSettings):
         return v
 
     # ── Database ─────────────────────────────────────────────────
-    database_url: str = "postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragplatform"
-    database_url_sync: str = "postgresql://raguser:ragpassword@localhost:5432/ragplatform"
+    database_url: str = (
+        "postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragplatform"
+    )
+    database_url_sync: str = (
+        "postgresql://raguser:ragpassword@localhost:5432/ragplatform"
+    )
     db_pool_size: int = 50
     db_max_overflow: int = 100
     db_pool_timeout: int = 60
@@ -41,7 +46,6 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     redis_cache_ttl: int = 3600
 
-
     # ── Elasticsearch ─────────────────────────────────────────────
     elasticsearch_url: str = "http://localhost:9200"
     elasticsearch_index: str = "rag_chunks"
@@ -49,7 +53,7 @@ class Settings(BaseSettings):
     # ── LLM Providers ────────────────────────────────────────────
     gemini_api_key: str = ""
     openai_api_key: str = ""
-    llm_primary_provider: str = "gemini"       # "gemini" | "openai"
+    llm_primary_provider: str = "gemini"  # "gemini" | "openai"
     llm_fallback_provider: str = "openai"
     gemini_embed_model: str = "models/text-embedding-004"
     gemini_gen_model: str = "gemini-1.5-flash"
@@ -59,7 +63,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://ollama:11434"
     ollama_gen_model: str = "llava"
     ollama_embed_model: str = "nomic-embed-text"
-    embedding_dimensions: int = 768            # text-embedding-004 output dims
+    embedding_dimensions: int = 768  # text-embedding-004 output dims
 
     # ── Auth ─────────────────────────────────────────────────────
     secret_key: str = "change-me-in-production"
@@ -71,7 +75,7 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
 
     # ── Object Storage ────────────────────────────────────────────
-    storage_backend: str = "local"            # "local" | "s3" | "gcs"
+    storage_backend: str = "local"  # "local" | "s3" | "gcs"
     storage_local_path: str = "./storage"
     s3_bucket: str = ""
     s3_region: str = "us-east-1"
@@ -113,10 +117,16 @@ class Settings(BaseSettings):
         """Warn if primary LLM provider has no key."""
         if self.llm_primary_provider == "gemini" and not self.gemini_api_key:
             import warnings
-            warnings.warn("GEMINI_API_KEY is not set but gemini is the primary provider")
+
+            warnings.warn(
+                "GEMINI_API_KEY is not set but gemini is the primary provider"
+            )
         if self.llm_primary_provider == "openai" and not self.openai_api_key:
             import warnings
-            warnings.warn("OPENAI_API_KEY is not set but openai is the primary provider")
+
+            warnings.warn(
+                "OPENAI_API_KEY is not set but openai is the primary provider"
+            )
         return self
 
     @property

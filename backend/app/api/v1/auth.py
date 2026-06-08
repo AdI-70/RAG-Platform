@@ -10,6 +10,7 @@ Endpoints:
   GET    /auth/me                 – Return current user profile
   POST   /auth/change-password    – Change password for password-based accounts
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -138,7 +139,9 @@ class ChangePasswordRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-def _make_token_pair(user_id: str, role: str, tenant_id: Optional[str]) -> TokenResponse:
+def _make_token_pair(
+    user_id: str, role: str, tenant_id: Optional[str]
+) -> TokenResponse:
     """Generate a fresh access + refresh token pair for the given user."""
     token_data = {
         "sub": user_id,
@@ -187,8 +190,10 @@ async def login(
     )
 
     if not user or not password_ok:
-        logger.warning("Failed login attempt for email_hash=%s",
-                       hashlib.sha256(form_data.username.encode()).hexdigest()[:12])
+        logger.warning(
+            "Failed login attempt for email_hash=%s",
+            hashlib.sha256(form_data.username.encode()).hexdigest()[:12],
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -205,7 +210,7 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"This account uses '{user.auth_provider}' sign-in. "
-                   "Please use the appropriate login method.",
+            "Please use the appropriate login method.",
         )
 
     logger.info("Successful login for user_id=%s", user.id)
@@ -378,8 +383,7 @@ async def google_callback(
         user.google_id = google_user.get("id")
         if user.auth_provider != "google":
             logger.warning(
-                "Email collision: existing %s user logging in via Google "
-                "email_hash=%s",
+                "Email collision: existing %s user logging in via Google email_hash=%s",
                 user.auth_provider,
                 hashlib.sha256(email.encode()).hexdigest()[:12],
             )

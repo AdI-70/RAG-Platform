@@ -1,6 +1,7 @@
 """
 Main query endpoint — the heart of the RAG platform.
 """
+
 import time
 from typing import List, Optional
 from uuid import UUID
@@ -70,8 +71,12 @@ async def query(
     tenant_id = str(current_user.tenant_id)
     user_roles = current_user.role_names or ["viewer"]
 
-    from app.core.cache import generate_cache_key, get_cached_response, set_cached_response
-    
+    from app.core.cache import (
+        generate_cache_key,
+        get_cached_response,
+        set_cached_response,
+    )
+
     # 1. Check Redis Cache
     cache_key = generate_cache_key(tenant_id, user_roles, body.query, body.top_k)
     cached_data = await get_cached_response(cache_key)
@@ -158,7 +163,9 @@ async def query(
 
     # 2. Save to Cache if grounded and successful
     if response_obj.is_grounded and not response_obj.safety_warnings and not body.debug:
-        await set_cached_response(cache_key, response_obj.model_dump(), ttl=settings.redis_cache_ttl)
+        await set_cached_response(
+            cache_key, response_obj.model_dump(), ttl=settings.redis_cache_ttl
+        )
 
     return response_obj
 

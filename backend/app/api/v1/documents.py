@@ -1,6 +1,7 @@
 """
 Document upload and management API.
 """
+
 import hashlib
 import os
 from pathlib import Path
@@ -67,7 +68,10 @@ async def upload_document(
     # ── Validate sensitivity label ─────────────────────────────────────────────
     valid_labels = {"public", "internal", "confidential", "restricted"}
     if sensitivity_label not in valid_labels:
-        raise HTTPException(status_code=400, detail=f"Invalid sensitivity_label. Must be one of {valid_labels}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid sensitivity_label. Must be one of {valid_labels}",
+        )
 
     # ── Read and validate file size ────────────────────────────────────────────
     content = await file.read()
@@ -99,7 +103,9 @@ async def upload_document(
         }
 
     # ── Store file ─────────────────────────────────────────────────────────────
-    storage_path = await _store_file(content, file.filename, str(current_user.tenant_id))
+    storage_path = await _store_file(
+        content, file.filename, str(current_user.tenant_id)
+    )
 
     # ── Create DB records ──────────────────────────────────────────────────────
     tag_list = [t.strip() for t in tags.split(",") if t.strip()]
@@ -157,6 +163,7 @@ async def upload_document(
 
     # ── Queue Celery task ──────────────────────────────────────────────────────
     from app.ingestion.jobs import ingest_document
+
     task = ingest_document.delay(
         job_id=str(job.id),
         document_id=str(doc.id),
@@ -225,7 +232,11 @@ async def list_documents(
     # Documents the user can access (via ACL)
     result = await db.execute(
         select(Document, DocumentVersion)
-        .join(DocumentVersion, Document.current_version_id == DocumentVersion.id, isouter=True)
+        .join(
+            DocumentVersion,
+            Document.current_version_id == DocumentVersion.id,
+            isouter=True,
+        )
         .join(ACLMapping, ACLMapping.document_id == Document.id)
         .where(
             Document.tenant_id == current_user.tenant_id,
@@ -240,16 +251,18 @@ async def list_documents(
 
     docs_out = []
     for doc, version in rows:
-        docs_out.append(DocumentOut(
-            id=str(doc.id),
-            title=doc.title,
-            file_type=doc.file_type,
-            sensitivity_label=doc.sensitivity_label,
-            status=version.status if version else "unknown",
-            chunk_count=version.chunk_count if version else 0,
-            created_at=doc.created_at.isoformat(),
-            tags=doc.tags or [],
-        ))
+        docs_out.append(
+            DocumentOut(
+                id=str(doc.id),
+                title=doc.title,
+                file_type=doc.file_type,
+                sensitivity_label=doc.sensitivity_label,
+                status=version.status if version else "unknown",
+                chunk_count=version.chunk_count if version else 0,
+                created_at=doc.created_at.isoformat(),
+                tags=doc.tags or [],
+            )
+        )
 
     return DocumentListResponse(documents=docs_out, total=len(docs_out))
 
@@ -271,6 +284,7 @@ async def delete_document(
     # Queue ES index cleanup
     if doc.current_version_id:
         from app.ingestion.jobs import delete_document_index
+
         delete_document_index.delay(
             document_id=document_id,
             version_id=str(doc.current_version_id),

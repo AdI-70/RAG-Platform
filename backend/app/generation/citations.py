@@ -3,6 +3,7 @@ Citation extraction and verification.
 Parses [Source: doc_id=X, chunk=Y] tags from generated answers
 and verifies they correspond to actually-retrieved chunks.
 """
+
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict
@@ -13,7 +14,7 @@ logger = get_logger(__name__)
 
 # Pattern matching: [Source: doc_id=abc123, chunk=2] or [Source: doc_id=abc123, chunk_id=xyz]
 CITATION_PATTERN = re.compile(
-    r'\[Source:\s*doc_id=([^\s,\]]+)(?:,\s*chunk(?:_id)?=([^\]]+))?\]',
+    r"\[Source:\s*doc_id=([^\s,\]]+)(?:,\s*chunk(?:_id)?=([^\]]+))?\]",
     re.IGNORECASE,
 )
 
@@ -22,18 +23,18 @@ CITATION_PATTERN = re.compile(
 class Citation:
     doc_id: str
     chunk_id: Optional[str]
-    text_snippet: str        # first 200 chars of the cited chunk
+    text_snippet: str  # first 200 chars of the cited chunk
     section_title: Optional[str]
     page_number: Optional[int]
-    verified: bool = False   # True if the cited chunk was in retrieved results
+    verified: bool = False  # True if the cited chunk was in retrieved results
 
 
 @dataclass
 class CitationResult:
     citations: List[Citation]
-    is_grounded: bool               # True if at least one verified citation
-    citation_precision: float       # ratio of valid citations to total citations
-    all_verified: bool              # True if every citation was in retrieval results
+    is_grounded: bool  # True if at least one verified citation
+    citation_precision: float  # ratio of valid citations to total citations
+    all_verified: bool  # True if every citation was in retrieval results
     unverified_citations: List[str] = field(default_factory=list)
 
 
@@ -55,7 +56,9 @@ def extract_and_verify_citations(
         CitationResult with verified citations and quality metrics
     """
     # Build lookup maps from retrieved chunks
-    chunk_by_id: Dict[str, RetrievalCandidate] = {c.chunk_id: c for c in retrieved_chunks}
+    chunk_by_id: Dict[str, RetrievalCandidate] = {
+        c.chunk_id: c for c in retrieved_chunks
+    }
     chunk_by_doc: Dict[str, RetrievalCandidate] = {}
     for c in retrieved_chunks:
         chunk_by_doc.setdefault(c.document_id, c)
@@ -88,16 +91,21 @@ def extract_and_verify_citations(
             section = chunk.section_title
             page = chunk.page_number
         else:
-            unverified.append(f"doc_id={raw_doc_id}" + (f",chunk={raw_chunk_id}" if raw_chunk_id else ""))
+            unverified.append(
+                f"doc_id={raw_doc_id}"
+                + (f",chunk={raw_chunk_id}" if raw_chunk_id else "")
+            )
 
-        citations.append(Citation(
-            doc_id=raw_doc_id,
-            chunk_id=raw_chunk_id,
-            text_snippet=snippet,
-            section_title=section,
-            page_number=page,
-            verified=verified,
-        ))
+        citations.append(
+            Citation(
+                doc_id=raw_doc_id,
+                chunk_id=raw_chunk_id,
+                text_snippet=snippet,
+                section_title=section,
+                page_number=page,
+                verified=verified,
+            )
+        )
 
     total = len(citations)
     verified_count = sum(1 for c in citations if c.verified)

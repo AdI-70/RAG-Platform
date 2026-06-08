@@ -1,6 +1,7 @@
 """
 Structured JSON logging with PII scrubbing, request correlation, and log sanitization.
 """
+
 import logging
 import sys
 import time
@@ -18,12 +19,26 @@ from app.core.config import settings
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="")
 
 # Fields that must never appear in logs
-_SENSITIVE_FIELDS = frozenset({
-    "password", "passwd", "pwd", "secret", "api_key", "apikey",
-    "token", "access_token", "refresh_token", "authorization",
-    "private_key", "client_secret", "google_client_secret",
-    "aws_secret_access_key", "database_url", "redis_url",
-})
+_SENSITIVE_FIELDS = frozenset(
+    {
+        "password",
+        "passwd",
+        "pwd",
+        "secret",
+        "api_key",
+        "apikey",
+        "token",
+        "access_token",
+        "refresh_token",
+        "authorization",
+        "private_key",
+        "client_secret",
+        "google_client_secret",
+        "aws_secret_access_key",
+        "database_url",
+        "redis_url",
+    }
+)
 
 
 def _sanitize_event_dict(logger, method, event_dict: dict) -> dict:

@@ -2,6 +2,7 @@
 Server-Sent Events streaming endpoint.
 Streams the LLM response token-by-token as it is generated.
 """
+
 import asyncio
 import json
 from typing import AsyncGenerator
@@ -65,7 +66,12 @@ async def _token_generator(
         llm = get_llm_client()
 
         # Check if the provider's client supports streaming
-        provider_map = {"gemini": "gemini", "openai": "openai", "ollama": "ollama", "auto": "auto"}
+        provider_map = {
+            "gemini": "gemini",
+            "openai": "openai",
+            "ollama": "ollama",
+            "auto": "auto",
+        }
         chosen = provider_map.get(model_provider, "auto")
 
         # Stream via Gemini (fallback to full-response chunked word-by-word)
@@ -104,7 +110,9 @@ async def stream_query(body: StreamRequest, request: Request):
         // read chunks and parse 'data: <text>' lines
     """
     # Extract tenant from header or use default for dev
-    tenant_id = request.headers.get("X-Tenant-ID", "00000000-0000-0000-0000-000000000001")
+    tenant_id = request.headers.get(
+        "X-Tenant-ID", "00000000-0000-0000-0000-000000000001"
+    )
 
     return StreamingResponse(
         _token_generator(

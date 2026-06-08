@@ -1,6 +1,7 @@
 """
 Enterprise RAG Platform — FastAPI Application Entry Point
 """
+
 from contextlib import asynccontextmanager
 import logging
 import time
@@ -34,11 +35,13 @@ async def lifespan(app: FastAPI):
 
     # Initialize Qdrant collection
     from app.ingestion.indexer import QdrantClientCheck
+
     await QdrantClientCheck.ensure_index()
     logger.info("Qdrant collection ready")
 
     # Warm up reranker model (loads ~90MB model into memory)
     from app.retrieval.reranker import get_reranker
+
     get_reranker()
     logger.info("Reranker model loaded")
 
@@ -47,9 +50,11 @@ async def lifespan(app: FastAPI):
     # Shutdown
     logger.info("Shutting down RAG Platform API")
     from app.db.database import async_engine
+
     await async_engine.dispose()
-    
+
     from app.core.cache import close_redis
+
     await close_redis()
 
 
@@ -118,7 +123,9 @@ def create_application() -> FastAPI:
 
     # ── Global exception handler ──────────────────────────────────
     @app.exception_handler(Exception)
-    async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    async def global_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
         logger.error(
             "Unhandled exception",
@@ -140,12 +147,13 @@ def create_application() -> FastAPI:
 
     app.include_router(prometheus_router, prefix="", tags=["observability"])
     app.include_router(auth.router, prefix=settings.api_v1_prefix, tags=["auth"])
-    app.include_router(documents.router, prefix=settings.api_v1_prefix, tags=["documents"])
+    app.include_router(
+        documents.router, prefix=settings.api_v1_prefix, tags=["documents"]
+    )
     app.include_router(query.router, prefix=settings.api_v1_prefix, tags=["query"])
     app.include_router(stream.router, prefix=settings.api_v1_prefix, tags=["stream"])
     app.include_router(admin.router, prefix=settings.api_v1_prefix, tags=["admin"])
     app.include_router(debug.router, prefix=settings.api_v1_prefix, tags=["debug"])
-
 
     # ── Health endpoints ──────────────────────────────────────────
     @app.get("/health", tags=["health"])
@@ -162,6 +170,7 @@ def create_application() -> FastAPI:
         try:
             from app.db.database import async_engine
             from sqlalchemy import text
+
             async with async_engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))
             checks["database"] = "ok"
@@ -172,6 +181,7 @@ def create_application() -> FastAPI:
         # Redis check
         try:
             from app.celery_app import celery_app
+
             celery_app.backend.client.ping()
             checks["redis"] = "ok"
         except Exception as e:
@@ -181,6 +191,7 @@ def create_application() -> FastAPI:
         # Qdrant check
         try:
             from app.ingestion.indexer import QdrantClientCheck
+
             await QdrantClientCheck.ping()
             checks["qdrant"] = "ok"
         except Exception as e:

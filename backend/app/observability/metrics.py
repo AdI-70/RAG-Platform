@@ -1,7 +1,14 @@
 """
 OpenTelemetry and Prometheus observability setup.
 """
-from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
+
+from prometheus_client import (
+    Counter,
+    Histogram,
+    Gauge,
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+)
 from fastapi import FastAPI, APIRouter
 from fastapi.responses import Response
 from app.core.config import settings
@@ -79,7 +86,9 @@ def setup_telemetry(app: FastAPI) -> None:
         from opentelemetry import trace
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+        from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
+            OTLPSpanExporter,
+        )
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
         from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
@@ -91,7 +100,9 @@ def setup_telemetry(app: FastAPI) -> None:
         FastAPIInstrumentor.instrument_app(app)
         SQLAlchemyInstrumentor().instrument()
 
-        logger.info("OpenTelemetry initialized", endpoint=settings.otel_exporter_otlp_endpoint)
+        logger.info(
+            "OpenTelemetry initialized", endpoint=settings.otel_exporter_otlp_endpoint
+        )
     except ImportError as e:
         logger.warning("OTel packages not available", error=str(e))
     except Exception as e:

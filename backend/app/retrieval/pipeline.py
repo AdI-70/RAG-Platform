@@ -8,6 +8,7 @@ Full retrieval pipeline orchestrating:
 
 This is the single entry point for all queries.
 """
+
 import asyncio
 import time
 from dataclasses import dataclass, field
@@ -27,11 +28,11 @@ logger = get_logger(__name__)
 
 # Sensitivity label access map: role -> max label they can see
 ROLE_SENSITIVITY_ACCESS = {
-    "viewer":   ["public", "internal"],
-    "editor":   ["public", "internal"],
-    "sre":      ["public", "internal", "confidential"],
+    "viewer": ["public", "internal"],
+    "editor": ["public", "internal"],
+    "sre": ["public", "internal", "confidential"],
     "security": ["public", "internal", "confidential", "restricted"],
-    "admin":    ["public", "internal", "confidential", "restricted"],
+    "admin": ["public", "internal", "confidential", "restricted"],
 }
 
 
@@ -139,7 +140,9 @@ class RetrievalPipeline:
 
         if debug:
             debug.merged_count = len(merged)
-            debug.timing_ms["retrieve_ms"] = int((time.perf_counter() - t_retrieve) * 1000)
+            debug.timing_ms["retrieve_ms"] = int(
+                (time.perf_counter() - t_retrieve) * 1000
+            )
 
         # ── Step 5: Dedup ────────────────────────────────────────
         merged = deduplicate_by_content(merged)
@@ -155,7 +158,9 @@ class RetrievalPipeline:
         user_role_set = set(request.user_roles)
         verified = []
         for candidate in merged:
-            if not candidate.role_tags or user_role_set.intersection(candidate.role_tags):
+            if not candidate.role_tags or user_role_set.intersection(
+                candidate.role_tags
+            ):
                 verified.append(candidate)
             else:
                 logger.warning(

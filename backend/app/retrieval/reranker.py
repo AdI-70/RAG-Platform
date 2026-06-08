@@ -5,6 +5,7 @@ Model: cross-encoder/ms-marco-MiniLM-L-6-v2 (~90MB, runs on CPU, no API needed).
 This is the second-stage ranker that scores (query, chunk) pairs more precisely
 than the first-stage BM25/vector retrievers.
 """
+
 import asyncio
 from functools import lru_cache
 from typing import List, Optional
@@ -24,6 +25,7 @@ def get_reranker():
     """
     try:
         from sentence_transformers import CrossEncoder
+
         logger.info("Loading reranker model", model=settings.reranker_model)
         model = CrossEncoder(settings.reranker_model, max_length=512)
         logger.info("Reranker model loaded")
@@ -46,7 +48,9 @@ class CrossEncoderReranker:
     """
 
     def __init__(self, min_score: float = None):
-        self.min_score = min_score if min_score is not None else settings.reranker_min_score
+        self.min_score = (
+            min_score if min_score is not None else settings.reranker_min_score
+        )
 
     async def rerank(
         self,

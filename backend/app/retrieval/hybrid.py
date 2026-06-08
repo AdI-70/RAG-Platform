@@ -2,6 +2,7 @@
 Hybrid retrieval: merges BM25 and vector search results using Reciprocal Rank Fusion (RRF).
 Deduplicates by chunk_id and normalizes scores.
 """
+
 from typing import List, Optional, Dict
 from collections import defaultdict
 
@@ -63,7 +64,9 @@ def reciprocal_rank_fusion(
         candidate_map[chunk_id] = candidate
 
     # Sort by RRF score and take top_k
-    sorted_ids = sorted(rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True)
+    sorted_ids = sorted(
+        rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True
+    )
     merged: List[RetrievalCandidate] = []
 
     for chunk_id in sorted_ids[:top_k]:
@@ -82,7 +85,9 @@ def reciprocal_rank_fusion(
     return merged
 
 
-def deduplicate_by_content(candidates: List[RetrievalCandidate]) -> List[RetrievalCandidate]:
+def deduplicate_by_content(
+    candidates: List[RetrievalCandidate],
+) -> List[RetrievalCandidate]:
     """
     Remove near-duplicate chunks based on content hash or text similarity.
     Keeps the highest-scored candidate when duplicates are found.

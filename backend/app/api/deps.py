@@ -8,6 +8,7 @@ Provides reusable dependencies for:
   • Tenant isolation   (``get_tenant_id``)
   • Rate limiting      (``RateLimiter`` – token-bucket, in-memory)
 """
+
 from __future__ import annotations
 
 import time

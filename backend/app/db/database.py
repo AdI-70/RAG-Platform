@@ -1,6 +1,7 @@
 """
 SQLAlchemy async database engine, session factory, and initialization utilities.
 """
+
 import asyncio
 from typing import AsyncGenerator
 
@@ -21,6 +22,7 @@ logger = get_logger(__name__)
 
 class Base(DeclarativeBase):
     """Declarative base for all SQLAlchemy models."""
+
     pass
 
 
@@ -30,7 +32,7 @@ async_engine = create_async_engine(
     pool_size=settings.db_pool_size,
     max_overflow=settings.db_max_overflow,
     pool_timeout=settings.db_pool_timeout,
-    pool_pre_ping=True,   # test connections before using them
+    pool_pre_ping=True,  # test connections before using them
     echo=settings.debug,  # SQL logging in debug mode
 )
 
@@ -101,6 +103,7 @@ async def _seed_defaults() -> None:
 
         # Check if default roles exist
         from sqlalchemy import select
+
         result = await session.execute(select(Role).limit(1))
         if result.scalars().first() is not None:
             return  # Already seeded
@@ -127,27 +130,45 @@ async def _seed_defaults() -> None:
                 id=uuid4(),
                 name="editor",
                 description="Can upload and manage documents",
-                permissions=json.dumps(["documents:read", "documents:write", "query:execute"]),
+                permissions=json.dumps(
+                    ["documents:read", "documents:write", "query:execute"]
+                ),
             ),
             Role(
                 id=uuid4(),
                 name="admin",
                 description="Full access to all documents and user management",
-                permissions=json.dumps(["documents:read", "documents:write", "documents:delete",
-                                        "query:execute", "users:manage", "acl:manage"]),
+                permissions=json.dumps(
+                    [
+                        "documents:read",
+                        "documents:write",
+                        "documents:delete",
+                        "query:execute",
+                        "users:manage",
+                        "acl:manage",
+                    ]
+                ),
             ),
             Role(
                 id=uuid4(),
                 name="sre",
                 description="SRE team: access to runbooks and incident docs",
-                permissions=json.dumps(["documents:read", "query:execute", "runbooks:access"]),
+                permissions=json.dumps(
+                    ["documents:read", "query:execute", "runbooks:access"]
+                ),
             ),
             Role(
                 id=uuid4(),
                 name="security",
                 description="Security team: access to security policy documents",
-                permissions=json.dumps(["documents:read", "query:execute",
-                                        "security_docs:access", "audit_logs:read"]),
+                permissions=json.dumps(
+                    [
+                        "documents:read",
+                        "query:execute",
+                        "security_docs:access",
+                        "audit_logs:read",
+                    ]
+                ),
             ),
         ]
         for role in default_roles:

@@ -2,12 +2,18 @@
 Provider-agnostic LLM client supporting Gemini (primary) and OpenAI (fallback).
 Handles streaming, token counting, cost estimation, and automatic failover.
 """
+
 import asyncio
 import re
 from dataclasses import dataclass
 from typing import AsyncIterator, List, Optional
 
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -16,10 +22,10 @@ logger = get_logger(__name__)
 
 # Token pricing (USD per 1M tokens — approximate as of 2024)
 PRICING = {
-    "gemini-1.5-flash":     {"input": 0.075, "output": 0.30},
-    "gemini-1.5-pro":       {"input": 3.50,  "output": 10.50},
-    "gpt-4o-mini":          {"input": 0.15,  "output": 0.60},
-    "gpt-4o":               {"input": 5.00,  "output": 15.00},
+    "gemini-1.5-flash": {"input": 0.075, "output": 0.30},
+    "gemini-1.5-pro": {"input": 3.50, "output": 10.50},
+    "gpt-4o-mini": {"input": 0.15, "output": 0.60},
+    "gpt-4o": {"input": 5.00, "output": 15.00},
 }
 
 
@@ -44,6 +50,7 @@ class GeminiClient:
     def _get_genai(self):
         if self._genai is None:
             import google.generativeai as genai
+
             genai.configure(api_key=settings.gemini_api_key)
             self._genai = genai
         return self._genai
@@ -130,7 +137,10 @@ class GeminiClient:
                 system_instruction=next(
                     (m["content"] for m in messages if m["role"] == "system"), None
                 ),
-                generation_config={"temperature": temperature, "max_output_tokens": max_tokens},
+                generation_config={
+                    "temperature": temperature,
+                    "max_output_tokens": max_tokens,
+                },
             )
             chat_messages = [m for m in messages if m["role"] != "system"]
             last_user = chat_messages[-1]["content"]
@@ -152,6 +162,7 @@ class OpenAIClient:
     def _get_client(self):
         if self._client is None:
             from openai import AsyncOpenAI
+
             self._client = AsyncOpenAI(api_key=settings.openai_api_key)
         return self._client
 
@@ -219,9 +230,10 @@ class OllamaClient:
     def _get_client(self):
         if self._client is None:
             from openai import AsyncOpenAI
+
             self._client = AsyncOpenAI(
                 api_key="ollama",  # Not required for ollama, but OpenAI client needs something
-                base_url=f"{settings.ollama_base_url}/v1"
+                base_url=f"{settings.ollama_base_url}/v1",
             )
         return self._client
 
@@ -245,10 +257,18 @@ class OllamaClient:
             max_tokens=max_tokens,
         )
         text = response.choices[0].message.content or ""
-        
+
         # Ollama usage metrics can sometimes be absent or named differently
-        prompt_tokens = response.usage.prompt_tokens if hasattr(response, 'usage') and response.usage else 0
-        completion_tokens = response.usage.completion_tokens if hasattr(response, 'usage') and response.usage else 0
+        prompt_tokens = (
+            response.usage.prompt_tokens
+            if hasattr(response, "usage") and response.usage
+            else 0
+        )
+        completion_tokens = (
+            response.usage.completion_tokens
+            if hasattr(response, "usage") and response.usage
+            else 0
+        )
         cost_usd = 0.0  # Free for local
 
         return GenerationResult(
@@ -258,7 +278,9 @@ class OllamaClient:
             completion_tokens=completion_tokens,
             cost_usd=cost_usd,
             provider="ollama",
-            finish_reason=response.choices[0].finish_reason if hasattr(response.choices[0], 'finish_reason') else "stop",
+            finish_reason=response.choices[0].finish_reason
+            if hasattr(response.choices[0], "finish_reason")
+            else "stop",
         )
 
     async def generate_stream(
@@ -355,9 +377,8 @@ class LLMClient:
 def _calculate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> float:
     """Calculate USD cost for a generation request."""
     pricing = PRICING.get(model, {"input": 0.15, "output": 0.60})
-    return (
-        (prompt_tokens * pricing["input"] / 1_000_000) +
-        (completion_tokens * pricing["output"] / 1_000_000)
+    return (prompt_tokens * pricing["input"] / 1_000_000) + (
+        completion_tokens * pricing["output"] / 1_000_000
     )
 
 

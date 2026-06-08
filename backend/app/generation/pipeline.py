@@ -2,6 +2,7 @@
 Full generation pipeline:
 retrieval results → prompt → LLM → citation extraction → safety check → audit log
 """
+
 import time
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -14,8 +15,11 @@ from app.core.logging import get_logger
 from app.core.security import scrub_pii
 from app.db.models import Answer, AuditLog
 from app.generation.citations import (
-    Citation, CitationResult, extract_and_verify_citations,
-    format_sources_section, is_insufficient_context_response,
+    Citation,
+    CitationResult,
+    extract_and_verify_citations,
+    format_sources_section,
+    is_insufficient_context_response,
 )
 from app.generation.llm_client import GenerationResult, get_llm_client
 from app.generation.prompt_builder import build_prompt
@@ -88,7 +92,7 @@ class GenerationPipeline:
         from app.agents.composer import AnswerComposerAgent
         from app.agents.verifier import CitationVerifierAgent
         from app.generation.llm_client import get_llm_client
-        
+
         guard = PolicyGuardAgent()
         composer = AnswerComposerAgent(get_llm_client())
         verifier = CitationVerifierAgent()
@@ -105,7 +109,9 @@ class GenerationPipeline:
 
         # ── Step 1: Empty retrieval early exit ───────────────────────────────
         if not chunks:
-            logger.info("No chunks retrieved — returning refusal", query=request.query[:50])
+            logger.info(
+                "No chunks retrieved — returning refusal", query=request.query[:50]
+            )
             return self._make_refusal(
                 answer_id=answer_id,
                 reason="INSUFFICIENT_CONTEXT: No relevant documents found for your query.",
@@ -117,22 +123,24 @@ class GenerationPipeline:
             # We track token usage separately since Composer returns a dict
             llm = get_llm_client()
             from app.generation.prompt_builder import build_prompt
+
             messages = build_prompt(request.query, chunks, request.conversation_history)
             gen_result = await llm.generate(
-                messages, 
-                temperature=0.1, 
+                messages,
+                temperature=0.1,
                 use_pro=request.use_pro_model,
-                model_provider=request.model_provider
+                model_provider=request.model_provider,
             )
-            
+
             import json
+
             try:
                 parsed_response = json.loads(gen_result.text)
             except json.JSONDecodeError:
                 parsed_response = {
                     "answer": gen_result.text,
                     "citations": [],
-                    "refusal_reason": "Failed to parse model output."
+                    "refusal_reason": "Failed to parse model output.",
                 }
         except Exception as e:
             logger.error("Composer generation failed", error=str(e))
@@ -142,7 +150,9 @@ class GenerationPipeline:
                 t0=t0,
             )
 
-        answer_text = parsed_response.get("answer", "") or parsed_response.get("refusal_reason", "")
+        answer_text = parsed_response.get("answer", "") or parsed_response.get(
+            "refusal_reason", ""
+        )
 
         # ── Agent 3: Citation Verifier ────────────────────────────────────────
         verification = verifier.verify(parsed_response, chunks)
@@ -150,6 +160,7 @@ class GenerationPipeline:
 
         # ── Agent 4: Policy Guard (Output check) ──────────────────────────────
         from app.generation.safety import check_output_safety
+
         safety = check_output_safety(
             answer_text=answer_text,
             has_citations=verification["is_grounded"],
@@ -173,9 +184,17 @@ class GenerationPipeline:
         # Append sources section if we have verified citations
         if verification["citations"] and not is_insufficient:
             from app.generation.citations import format_sources_section
+
             final_text += format_sources_section(verification["citations"])
-            
-        citation_result = type("CitationResult", (), {"is_grounded": verification["is_grounded"], "citations": verification["citations"]})
+
+        citation_result = type(
+            "CitationResult",
+            (),
+            {
+                "is_grounded": verification["is_grounded"],
+                "citations": verification["citations"],
+            },
+        )
 
         latency_ms = int((time.perf_counter() - t0) * 1000)
 
@@ -257,7 +276,9 @@ class GenerationPipeline:
                 tenant_id=UUID(request.tenant_id),
                 action="query",
                 query_text=scrub_pii(request.query[:200]),
-                document_ids_accessed=list({c.document_id for c in request.retrieval_result.chunks}),
+                document_ids_accessed=list(
+                    {c.document_id for c in request.retrieval_result.chunks}
+                ),
                 answer_id=UUID(answer_id),
                 llm_model=gen_result.model,
                 latency_ms=latency_ms,

@@ -4,6 +4,7 @@ System prompt and user content are STRUCTURALLY SEPARATED — never string-conca
 
 Citation enforcement is baked into the prompt template.
 """
+
 from typing import List, Optional
 from app.retrieval.search import RetrievalCandidate
 
@@ -91,10 +92,16 @@ def build_insufficient_context_check(query: str, context_summary: str) -> List[d
     spending tokens on full generation. Used for early circuit-breaking.
     """
     return [
-        {"role": "system", "content": "You are a relevance checker. Answer only YES or NO."},
-        {"role": "user", "content": (
-            f"Given this context summary: '{context_summary[:500]}'\n\n"
-            f"Can the question '{query[:200]}' be answered from this context?\n"
-            f"Answer YES or NO only."
-        )},
+        {
+            "role": "system",
+            "content": "You are a relevance checker. Answer only YES or NO.",
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Given this context summary: '{context_summary[:500]}'\n\n"
+                f"Can the question '{query[:200]}' be answered from this context?\n"
+                f"Answer YES or NO only."
+            ),
+        },
     ]

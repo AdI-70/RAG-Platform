@@ -1,10 +1,12 @@
 from typing import List, Optional
 from pydantic import BaseModel
 
+
 class PlanResult(BaseModel):
     needs_retrieval: bool
     search_queries: List[str]
     rationale: str
+
 
 class RetrievalPlannerAgent:
     """
@@ -13,14 +15,17 @@ class RetrievalPlannerAgent:
     - Does this require document retrieval?
     - What specific search queries should be executed?
     """
+
     def __init__(self, llm_client):
         self.llm = llm_client
 
-    async def plan(self, query: str, history: Optional[List[dict]] = None) -> PlanResult:
+    async def plan(
+        self, query: str, history: Optional[List[dict]] = None
+    ) -> PlanResult:
         # In a real setup, we'd use the LLM to generate the plan.
         # For this implementation, we assume retrieval is always needed for simplicity,
         # but we formalize the planner node in the graph.
-        
+
         system_prompt = """You are the Retrieval Planner. 
 Analyze the query and determine the best search strategy.
 Return JSON with:
@@ -32,5 +37,5 @@ Return JSON with:
         return PlanResult(
             needs_retrieval=True,
             search_queries=[query],
-            rationale="Query requires domain-specific grounding."
+            rationale="Query requires domain-specific grounding.",
         )
