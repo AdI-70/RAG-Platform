@@ -1,0 +1,12 @@
+# Place your SSL certificates here for production deployments.
+# Files expected by nginx.conf:
+#   fullchain.pem   – Full certificate chain (cert + intermediates)
+#   privkey.pem     – Private key
+
+# For local development, generate a self-signed certificate:
+#   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+#     -keyout privkey.pem -out fullchain.pem \
+#     -subj "/CN=localhost"
+
+# For production, use Let's Encrypt (Certbot) or your CA.
+# NEVER commit real certificates or private keys to version control.

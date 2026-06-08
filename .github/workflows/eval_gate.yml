@@ -1,0 +1,249 @@
+name: RAG Platform — Eval Gate CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ── Linting and type checking ─────────────────────────────────────────────
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dev dependencies
+        run: |
+          pip install ruff mypy pydantic-settings
+
+      - name: Ruff lint
+        run: ruff check backend/app/ --select=E,F,W,I --ignore=E501
+
+      - name: Ruff format check
+        run: ruff format backend/app/ --check
+
+  # ── Unit tests ──────────────────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        working-directory: backend
+        run: |
+          pytest tests/unit/ -v --cov=app --cov-report=xml --cov-fail-under=70
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SECRET_KEY: test-secret-key-for-ci-only
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost/test
+          DATABASE_URL_SYNC: postgresql://test:test@localhost/test
+          REDIS_URL: redis://localhost:6379/0
+          ELASTICSEARCH_URL: http://localhost:9200
+
+  # ── Integration tests with services ──────────────────────────────────────
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: raguser
+          POSTGRES_PASSWORD: ragpassword
+          POSTGRES_DB: ragplatform_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U raguser"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd="redis-cli ping" --health-interval=5s
+
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: -Xms256m -Xmx256m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd="curl -sf http://localhost:9200/_cluster/health"
+          --health-interval=15s --health-timeout=10s --health-retries=10
+          --health-start-period=60s
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Run integration tests
+        working-directory: backend
+        run: pytest tests/integration/ -v --timeout=60
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SECRET_KEY: ci-integration-test-secret-key
+          DATABASE_URL: postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragplatform_test
+          DATABASE_URL_SYNC: postgresql://raguser:ragpassword@localhost:5432/ragplatform_test
+          REDIS_URL: redis://localhost:6379/0
+          ELASTICSEARCH_URL: http://localhost:9200
+
+  # ── Eval quality gate ─────────────────────────────────────────────────────
+  eval-gate:
+    name: Eval Quality Gate
+    runs-on: ubuntu-latest
+    needs: [integration-tests]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: raguser
+          POSTGRES_PASSWORD: ragpassword
+          POSTGRES_DB: ragplatform_eval
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U raguser"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: -Xms256m -Xmx256m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd="curl -sf http://localhost:9200/_cluster/health"
+          --health-interval=15s --health-timeout=10s --health-retries=15
+          --health-start-period=90s
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Seed corpus and initialize DB
+        working-directory: backend
+        run: |
+          python -c "
+          import asyncio
+          from app.db.database import init_db
+          asyncio.run(init_db())
+          "
+          python ../scripts/download_corpus.py || echo 'Corpus download skipped'
+          python ../scripts/seed_corpus.py || echo 'Corpus seeding skipped'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATABASE_URL: postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragplatform_eval
+          DATABASE_URL_SYNC: postgresql://raguser:ragpassword@localhost:5432/ragplatform_eval
+          REDIS_URL: redis://localhost:6379/0
+          ELASTICSEARCH_URL: http://localhost:9200
+          SECRET_KEY: ci-eval-secret-key
+
+      - name: Run eval harness
+        working-directory: backend
+        run: |
+          python -m app.eval.runner \
+            --dataset ../eval/datasets/eval_v1.jsonl \
+            --output eval_results.json \
+            --fail-on-gate-failure
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DATABASE_URL: postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragplatform_eval
+          DATABASE_URL_SYNC: postgresql://raguser:ragpassword@localhost:5432/ragplatform_eval
+          REDIS_URL: redis://localhost:6379/0
+          ELASTICSEARCH_URL: http://localhost:9200
+          SECRET_KEY: ci-eval-secret-key
+          COMMIT_SHA: ${{ github.sha }}
+
+      - name: Upload eval results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results-${{ github.sha }}
+          path: backend/eval_results.json
+
+      - name: Comment eval results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('backend/eval_results.json', 'utf8'));
+            const status = results.passed ? '✅ PASSED' : '❌ FAILED';
+            const body = `## RAG Eval Gate ${status}
+            | Metric | Value | Threshold | Status |
+            |--------|-------|-----------|--------|
+            | recall@5 | ${results.retrieval_recall_at_5.toFixed(3)} | ≥0.85 | ${results.retrieval_recall_at_5 >= 0.85 ? '✅' : '❌'} |
+            | citation_precision | ${results.citation_precision.toFixed(3)} | ≥0.90 | ${results.citation_precision >= 0.90 ? '✅' : '❌'} |
+            | grounded_rate | ${results.grounded_answer_rate.toFixed(3)} | ≥0.95 | ${results.grounded_answer_rate >= 0.95 ? '✅' : '❌'} |
+            | hallucination_rate | ${results.hallucination_rate.toFixed(3)} | ≤0.03 | ${results.hallucination_rate <= 0.03 ? '✅' : '❌'} |
+            | p95_latency | ${results.p95_latency_ms.toFixed(0)}ms | ≤4000ms | ${results.p95_latency_ms <= 4000 ? '✅' : '❌'} |
+            `;
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
+
+  # ── Security scan ─────────────────────────────────────────────────────────
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Bandit security scan
+        run: |
+          pip install bandit
+          bandit -r backend/app/ -ll -x backend/app/tests/ || true
+
+      - name: Dependency vulnerability check
+        run: |
+          pip install safety
+          pip install -r backend/requirements.txt
+          safety check --full-report || true

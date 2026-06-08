@@ -1,0 +1,20 @@
+# =============================================================================
+# Grafana Datasource Provisioning – RAG Platform
+# =============================================================================
+# Automatically provisions Prometheus as a data source on Grafana startup.
+# File location in container: /etc/grafana/provisioning/datasources/
+# =============================================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    version: 1
+    editable: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: "15s"
