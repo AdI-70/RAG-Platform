@@ -254,6 +254,10 @@ temp/
 *.bin
 chroma_db/
 qdrant_storage/
+qdrant_data/
+qdrant_db/
+**/qdrant_data/
+**/qdrant_db/
 pinecone_cache/
 
 # ML model cache

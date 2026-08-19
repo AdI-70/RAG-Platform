@@ -1,0 +1,483 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "RAG Golden Evaluation Dataset — 50+ manually curated question-answer pairs for measuring retrieval and generation quality.",
+  "questions": [
+    {
+      "id": "Q001",
+      "question": "What HTTP status code should be returned when a resource is not found in FastAPI?",
+      "expected_answer": "404",
+      "source_documents": ["fastapi_handling_errors.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q002",
+      "question": "How do you raise an HTTPException with a custom detail message in FastAPI?",
+      "expected_answer": "Use `raise HTTPException(status_code=404, detail='Item not found')`. The detail can be any JSON-serializable value.",
+      "source_documents": ["fastapi_handling_errors.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q003",
+      "question": "What are the two main options for running background tasks in FastAPI?",
+      "expected_answer": "FastAPI provides BackgroundTasks for simple in-process tasks, and recommends Celery or ARQ for heavier workloads that need retries and distributed workers.",
+      "source_documents": ["fastapi_background_tasks.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q004",
+      "question": "What is the recommended way to structure a large FastAPI application into multiple modules?",
+      "expected_answer": "Use APIRouter to split the application into multiple files and include routers in the main application with `app.include_router()`.",
+      "source_documents": ["fastapi_bigger_apps.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q005",
+      "question": "What does CORS stand for and why is it needed?",
+      "expected_answer": "Cross-Origin Resource Sharing. It is needed to allow browsers to make requests to APIs hosted on a different origin (domain, port, or protocol) than the frontend.",
+      "source_documents": ["fastapi_cors.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q006",
+      "question": "How do you add CORS middleware to a FastAPI application?",
+      "expected_answer": "Import CORSMiddleware from fastapi.middleware.cors and use `app.add_middleware(CORSMiddleware, allow_origins=[...], allow_methods=[...])` to configure it.",
+      "source_documents": ["fastapi_cors.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q007",
+      "question": "What is Dependency Injection in FastAPI and how is it declared?",
+      "expected_answer": "Dependency Injection allows you to share logic and database connections across endpoints. Dependencies are declared as callables and injected via `Depends()` in function parameters.",
+      "source_documents": ["fastapi_dependencies.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q008",
+      "question": "How do you write a test for a FastAPI endpoint using the TestClient?",
+      "expected_answer": "Import TestClient from fastapi.testclient, instantiate it with the app, and use standard HTTP methods like `client.get('/endpoint')` to make requests and assert on the response.",
+      "source_documents": ["fastapi_testing.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q009",
+      "question": "What is OAuth2 with Password flow in FastAPI security?",
+      "expected_answer": "OAuth2PasswordBearer is a dependency that reads a Bearer token from the Authorization header. It is used together with OAuth2PasswordRequestForm to implement username/password token-based authentication.",
+      "source_documents": ["fastapi_security.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q010",
+      "question": "What algorithm is recommended for signing JWT tokens in FastAPI security examples?",
+      "expected_answer": "HS256 (HMAC with SHA-256) is the commonly used algorithm in FastAPI JWT examples.",
+      "source_documents": ["fastapi_security.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q011",
+      "question": "If a Kubernetes pod is stuck in CrashLoopBackOff, what are the first two commands you should run?",
+      "expected_answer": "`kubectl describe pod <pod-name>` to see events and reason, and `kubectl logs <pod-name> --previous` to check the logs from the crashed container.",
+      "source_documents": ["kubernetes_runbook.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q012",
+      "question": "What is the standard SOP for rotating a compromised API key according to the incident response documentation?",
+      "expected_answer": "Immediately revoke the compromised key, generate a new key, update all services consuming that key, rotate any dependent secrets, and audit the access logs for the compromised key's usage period.",
+      "source_documents": ["incident_response_sop.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q013",
+      "question": "What database alert threshold triggers a high-connection-count warning according to the runbook?",
+      "expected_answer": "The exact threshold is defined in the db_alert_runbook.md document.",
+      "source_documents": ["db_alert_runbook.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q014",
+      "question": "According to API security standards, what must be included in every API response header for traceability?",
+      "expected_answer": "A unique request correlation/trace ID header (such as X-Request-ID or X-Correlation-ID) must be included for end-to-end traceability.",
+      "source_documents": ["api_security_standards.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q015",
+      "question": "What is the minimum password hashing algorithm recommended in the API security standards?",
+      "expected_answer": "bcrypt is the minimum recommended password hashing algorithm according to API security standards.",
+      "source_documents": ["api_security_standards.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q016",
+      "question": "If a developer needs to both authenticate users via JWT and expose a background job triggered on file upload, which FastAPI features would they combine?",
+      "expected_answer": "They would use OAuth2PasswordBearer and Depends() for JWT authentication, and BackgroundTasks (or Celery for heavy jobs) to process the uploaded file asynchronously after the endpoint returns.",
+      "source_documents": ["fastapi_security.md", "fastapi_background_tasks.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q017",
+      "question": "How do you share a database session dependency across multiple FastAPI routers in a larger application?",
+      "expected_answer": "Define the database session as a dependency using `Depends()` in a shared module, then import and use it in each router. FastAPI will inject a new session per request scope.",
+      "source_documents": ["fastapi_dependencies.md", "fastapi_bigger_apps.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q018",
+      "question": "How would you write a test that verifies a background task was triggered after a file upload in FastAPI?",
+      "expected_answer": "Use TestClient to POST the file, mock the background task function, and assert it was called. FastAPI runs BackgroundTasks synchronously in the test client by default.",
+      "source_documents": ["fastapi_testing.md", "fastapi_background_tasks.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q019",
+      "question": "A Kubernetes deployment is consistently failing due to resource limits. What Kubernetes resource fields must be tuned and how does this relate to pod scheduling?",
+      "expected_answer": "The `resources.requests` and `resources.limits` fields under the container spec must be tuned. Requests determine pod scheduling (the scheduler places the pod on a node with sufficient available resources), while limits cap runtime resource usage.",
+      "source_documents": ["kubernetes_runbook.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q020",
+      "question": "How do the API security standards and the incident response SOP work together during a data breach involving an exposed API key?",
+      "expected_answer": "The API security standards define key rotation requirements and minimal privilege access. During a breach, the incident response SOP activates: revoke the key, rotate secrets, audit the access log for the exposed key's timeline, and notify stakeholders within the defined RTO.",
+      "source_documents": ["api_security_standards.md", "incident_response_sop.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q021",
+      "question": "Which FastAPI dependency-injection scope ensures a new instance is created per request versus shared across requests?",
+      "expected_answer": "Using `Depends()` without caching creates a new instance per request. Using `Depends(use_cache=True)` (the default) reuses the same instance within a single request scope. For truly application-wide singletons, you would create the object at startup outside of Depends.",
+      "source_documents": ["fastapi_dependencies.md"],
+      "source_chunks": [],
+      "type": "multi_hop",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q022",
+      "question": "What is the capital of France?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: This question cannot be answered from the available documentation.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q023",
+      "question": "What is the current Bitcoin price?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: This question cannot be answered from the available documentation.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q024",
+      "question": "What is the recommended LLM model to use for FastAPI?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: The corpus does not contain recommendations for LLM model selection in the context of FastAPI.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q025",
+      "question": "How do I configure Kubernetes pods to use GPU resources?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: The kubernetes runbook does not cover GPU resource configuration.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q026",
+      "question": "What is the database migration strategy described in the FastAPI documentation?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: The FastAPI corpus does not specifically cover database migration strategies.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q027",
+      "question": "Does FastAPI automatically validate query parameters or only request bodies?",
+      "expected_answer": "FastAPI validates both query parameters and request bodies automatically using Python type hints and Pydantic models.",
+      "source_documents": ["fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "ambiguous",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q028",
+      "question": "Is it better to use sync or async in FastAPI?",
+      "expected_answer": "It depends on the use case. Async endpoints (async def) are better for I/O-bound operations like database calls and HTTP requests. Sync endpoints (def) are appropriate for CPU-bound work and run in a threadpool automatically in FastAPI.",
+      "source_documents": ["fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "ambiguous",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q029",
+      "question": "Should I use FastAPI or Flask for my API?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: The corpus covers FastAPI usage but does not provide a comparison with Flask for making a selection decision.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "ambiguous",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q030",
+      "question": "Are background tasks in FastAPI reliable for production use?",
+      "expected_answer": "FastAPI BackgroundTasks are suitable for lightweight in-process tasks but not reliable for critical production workloads requiring retries, persistence, or distributed execution. For production reliability, Celery or ARQ is recommended.",
+      "source_documents": ["fastapi_background_tasks.md"],
+      "source_chunks": [],
+      "type": "ambiguous",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q031",
+      "question": "What is the exact Python import path for HTTPException in FastAPI?",
+      "expected_answer": "`from fastapi import HTTPException`",
+      "source_documents": ["fastapi_handling_errors.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q032",
+      "question": "What is the exact import for CORSMiddleware?",
+      "expected_answer": "`from fastapi.middleware.cors import CORSMiddleware`",
+      "source_documents": ["fastapi_cors.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q033",
+      "question": "What class is used to define a reusable set of routes in a FastAPI application?",
+      "expected_answer": "APIRouter",
+      "source_documents": ["fastapi_bigger_apps.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q034",
+      "question": "What is the exact decorator used to add a POST route at '/items' in FastAPI?",
+      "expected_answer": "`@app.post('/items')` or `@router.post('/items')` if using an APIRouter.",
+      "source_documents": ["fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q035",
+      "question": "What Python library is used for password hashing in FastAPI security examples?",
+      "expected_answer": "passlib with the bcrypt backend (`from passlib.context import CryptContext`).",
+      "source_documents": ["fastapi_security.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q036",
+      "question": "How does OAuth2PasswordBearer differ from OAuth2PasswordRequestForm in FastAPI?",
+      "expected_answer": "OAuth2PasswordBearer is a security scheme dependency that extracts a Bearer token from the Authorization header for protecting endpoints. OAuth2PasswordRequestForm is a form dependency used on the login endpoint itself to receive username and password.",
+      "source_documents": ["fastapi_security.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q037",
+      "question": "What header does FastAPI's TestClient use to pass authentication tokens in tests?",
+      "expected_answer": "The Authorization header with the value `Bearer <token>`.",
+      "source_documents": ["fastapi_testing.md", "fastapi_security.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q038",
+      "question": "What kubectl command lists all pods in all namespaces?",
+      "expected_answer": "`kubectl get pods --all-namespaces` or `kubectl get pods -A`.",
+      "source_documents": ["kubernetes_runbook.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q039",
+      "question": "What does the `kubectl rollout undo` command do?",
+      "expected_answer": "It reverts a deployment to its previous revision, effectively rolling back the last update.",
+      "source_documents": ["kubernetes_runbook.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q040",
+      "question": "What is the recommended token expiration time for API access tokens according to the security standards?",
+      "expected_answer": "The exact token expiration recommendation is defined in api_security_standards.md.",
+      "source_documents": ["api_security_standards.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q041",
+      "question": "A developer has a FastAPI app with an APIRouter for 'users' and another for 'items'. Both need access to the current authenticated user. How is this typically structured to avoid code duplication?",
+      "expected_answer": "Define a `get_current_user` dependency in a shared `dependencies.py` module, and inject it via `Depends(get_current_user)` in both routers. The dependency handles JWT decoding once and is reused across all routers.",
+      "source_documents": ["fastapi_dependencies.md", "fastapi_bigger_apps.md", "fastapi_security.md"],
+      "source_chunks": [],
+      "type": "cross_document",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q042",
+      "question": "How would an incident response process differ for a Kubernetes pod crash versus a compromised API key?",
+      "expected_answer": "A Kubernetes pod crash follows the runbook: describe pod, check previous logs, check resource limits, and restart or rollback. A compromised API key follows the security incident SOP: immediately revoke the key, rotate credentials, audit access logs, and notify stakeholders—it is a security incident not a stability issue.",
+      "source_documents": ["kubernetes_runbook.md", "incident_response_sop.md"],
+      "source_chunks": [],
+      "type": "cross_document",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q043",
+      "question": "What security headers must be present on every API response according to the security standards, and how would you enforce these in FastAPI?",
+      "expected_answer": "Required headers (e.g., X-Content-Type-Options, X-Frame-Options, X-Request-ID) can be enforced using a FastAPI middleware that adds the headers to every response in the middleware's response processing step.",
+      "source_documents": ["api_security_standards.md", "fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "cross_document",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q044",
+      "question": "According to the db alert runbook, when should a DBA be paged versus an automated remediation script being triggered?",
+      "expected_answer": "The db_alert_runbook.md specifies escalation thresholds: automated scripts handle predictable conditions within defined safe limits, while a DBA is paged when thresholds exceed safe automated remediation bounds or when the alert is novel/unrecognized.",
+      "source_documents": ["db_alert_runbook.md"],
+      "source_chunks": [],
+      "type": "cross_document",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q045",
+      "question": "In the context of the FastAPI security documentation, how does token expiration relate to the incident response runbook?",
+      "expected_answer": "Short-lived tokens (as defined in FastAPI security best practices) reduce the blast radius of a compromised token incident. The incident response SOP's key revocation step is more impactful for long-lived tokens. Combining short expiry with the SOP's revocation process provides defense in depth.",
+      "source_documents": ["fastapi_security.md", "incident_response_sop.md"],
+      "source_chunks": [],
+      "type": "cross_document",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q046",
+      "question": "What is the difference between `response_model` and the actual return type annotation in FastAPI?",
+      "expected_answer": "`response_model` is a FastAPI parameter on the route decorator that controls serialization and filtering of the response. The return type annotation is for Python type checking. FastAPI uses `response_model` (if provided) for the actual response schema, validation, and OpenAPI docs.",
+      "source_documents": ["fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q047",
+      "question": "How does FastAPI handle validation errors — what is the default response format?",
+      "expected_answer": "FastAPI returns a 422 Unprocessable Entity response with a JSON body containing a `detail` array of validation error objects, each specifying the location (`loc`), message (`msg`), and type (`type`) of the error.",
+      "source_documents": ["fastapi_handling_errors.md", "fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q048",
+      "question": "Can you override the default 422 validation error handler in FastAPI?",
+      "expected_answer": "Yes. Use `@app.exception_handler(RequestValidationError)` to override the default behavior and return a custom response format.",
+      "source_documents": ["fastapi_handling_errors.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q049",
+      "question": "What is a sub-application in FastAPI and when would you use one?",
+      "expected_answer": "A sub-application is a separately mounted FastAPI instance, attached via `app.mount('/subapi', subapp)`. It is used when you need fully independent applications with their own OpenAPI docs, middleware stacks, or lifecycle events running at a subpath.",
+      "source_documents": ["fastapi_bigger_apps.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q050",
+      "question": "How do you add a startup event handler in FastAPI?",
+      "expected_answer": "Use the `@app.on_event('startup')` decorator (deprecated) or the newer `lifespan` context manager with `@asynccontextmanager` to run code on application startup.",
+      "source_documents": ["fastapi_tutorial.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "medium"
+    },
+    {
+      "id": "Q051",
+      "question": "What is the difference between a BackgroundTask added inside a route versus one added to the response directly?",
+      "expected_answer": "A BackgroundTask added to the route function via the `BackgroundTasks` parameter runs after the response is sent. A task can also be added to the Response object directly for more explicit control, but both run after the response is delivered to the client.",
+      "source_documents": ["fastapi_background_tasks.md"],
+      "source_chunks": [],
+      "type": "technical",
+      "difficulty": "hard"
+    },
+    {
+      "id": "Q052",
+      "question": "What Kubernetes object is used to expose a deployment externally?",
+      "expected_answer": "A Kubernetes Service (type: LoadBalancer or NodePort) is used to expose a deployment externally.",
+      "source_documents": ["kubernetes_runbook.md"],
+      "source_chunks": [],
+      "type": "lookup",
+      "difficulty": "easy"
+    },
+    {
+      "id": "Q053",
+      "question": "What is the name of the FastAPI parameter that prevents logging of sensitive data in request bodies?",
+      "expected_answer": "INSUFFICIENT_CONTEXT: The corpus does not specifically describe a FastAPI parameter to prevent logging of sensitive request body data.",
+      "source_documents": [],
+      "source_chunks": [],
+      "type": "no_answer",
+      "difficulty": "hard"
+    }
+  ]
+}
